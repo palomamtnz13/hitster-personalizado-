@@ -20,7 +20,7 @@ button:disabled{opacity:.5}
 </head>
 <body>
 <h1>Comprobación de cartas</h1>
-<p>Prueba todos los vídeos sin sonido y sin enseñar títulos. Deja la pantalla encendida hasta que termine (unos minutos).</p>
+<p>Prueba todos los vídeos sin sonido y sin enseñar títulos. Verde = funciona, rojo = no se puede reproducir, naranja = no ha cargado (conexión lenta). Deja la pantalla encendida hasta que termine (unos minutos).</p>
 <button id="go">Empezar</button>
 <div id="sum"></div>
 <div id="grid"></div>
@@ -53,12 +53,12 @@ function next() {
   document.getElementById('yt').replaceChildren(box);
   let done = false;
   const finish = cls => { if (done) return; done = true; mark(n, cls); setTimeout(next, 300); };
-  timer = setTimeout(() => finish('wait'), 15000);
+  timer = setTimeout(() => finish('wait'), 20000);
   player = new YT.Player('p', {
     width: 200, height: 200, videoId: v,
     playerVars: { mute: 1, playsinline: 1, controls: 0, autoplay: 1 },
     events: {
-      onReady: e => { e.target.mute(); e.target.playVideo(); },
+      onReady: e => { e.target.mute(); e.target.playVideo(); setTimeout(() => finish('ok'), 6000); },
       onStateChange: e => { if (e.data === YT.PlayerState.PLAYING) finish('ok'); },
       onError: () => finish('bad')
     }

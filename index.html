@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>¿Qué canción es?</title>
+<meta name="claude:search" content="Reproductor de un juego musical tipo Hitster: al escanear una carta suena un fragmento de una canción sin mostrar el título.">
 <style>
 :root{--bg:#0f0b1a;--ink:#f5f0ff;--accent:#ff3d7f;--soft:#8c7fb0}
 *{box-sizing:border-box;margin:0}
@@ -25,7 +26,14 @@ button{font:inherit;font-weight:700;border:0;border-radius:999px;cursor:pointer;
 .bar{width:min(80vw,320px);height:6px;background:#ffffff1a;border-radius:3px;margin-top:22px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--accent)}
 #msg{margin-top:16px;min-height:1.5em}
-#yt{position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none}
+#ytwrap{position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none}
+#ytwrap iframe{width:100%;height:100%;border:0}
+body.ad #ytwrap{left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(92vw,480px);height:calc(min(92vw,480px)*0.5625);opacity:1;pointer-events:auto;z-index:10;border-radius:10px;overflow:hidden}
+#cover{position:absolute;left:0;right:0;top:0;height:28%;background:#000;z-index:2;display:none}
+body.ad #cover{display:block}
+#admsg{position:fixed;left:0;right:0;top:calc(50% - min(92vw,480px)*0.28 - 70px);z-index:11;display:none;font-weight:700;padding:0 20px}
+body.ad #admsg{display:block}
+body.ad::before{content:"";position:fixed;inset:0;background:#0f0b1aee;z-index:9}
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>
@@ -41,7 +49,8 @@ button{font:inherit;font-weight:700;border:0;border-radius:999px;cursor:pointer;
   <button id="again">↺ Otra vez</button>
 </div>
 <p id="msg"></p>
-<div id="yt"></div>
+<div id="admsg">📺 Anuncio de YouTube… pulsa «Saltar» cuando aparezca</div>
+<div id="ytwrap"><div id="cover"></div><div id="yt"></div></div>
 
 <script>
 {
@@ -51,7 +60,7 @@ const start = Math.max(0, parseFloat(q.get('s')) || 0);
 let dur = Math.max(3, parseFloat(q.get('d')) || 20);
 const $ = id => document.getElementById(id);
 const play = $('play'), disc = $('disc'), prog = $('prog'), msg = $('msg');
-let player, end = start + dur, timer = null, ready = false;
+let player, end = start + dur, timer = null, ready = false, adTimer = null;
 
 if (!vid || !/^[\w-]{11}$/.test(vid)) {
   $('title').textContent = 'Hitster personalizado';
@@ -74,7 +83,7 @@ window.onYouTubeIframeAPIReady = () => {
       onStateChange: e => {
         const playing = e.data === YT.PlayerState.PLAYING;
         disc.classList.toggle('spin', playing);
-        if (playing) msg.textContent = '';
+        if (playing) { msg.textContent = ''; clearTimeout(adTimer); document.body.classList.remove('ad'); }
         if (e.data === YT.PlayerState.BUFFERING) msg.textContent = 'Cargando…';
       },
       onError: e => {
@@ -95,6 +104,7 @@ function tick() {
   if (t >= end) stop();
 }
 function stop() {
+  clearTimeout(adTimer); document.body.classList.remove('ad');
   player.pauseVideo();
   clearInterval(timer); timer = null;
   disc.classList.remove('spin');
@@ -109,6 +119,10 @@ function go(from) {
   } catch (e) { msg.textContent = 'Toca otra vez para reproducir.'; }
   play.textContent = '❚❚  Pausa';
   clearInterval(timer); timer = setInterval(tick, 200);
+  clearTimeout(adTimer);
+  adTimer = setTimeout(() => {
+    if (player.getPlayerState && player.getPlayerState() !== YT.PlayerState.PLAYING) document.body.classList.add('ad');
+  }, 2500);
 }
 
 play.addEventListener('click', () => {
