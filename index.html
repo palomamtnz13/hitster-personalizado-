@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Qué canción es?</title>
+<style>
+:root{--bg:#0f0b1a;--ink:#f5f0ff;--accent:#ff3d7f;--soft:#8c7fb0}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:radial-gradient(circle at 50% 30%,#2a1a4a 0,var(--bg) 70%);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;-webkit-tap-highlight-color:transparent}
+h1{font-size:26px;font-weight:800;margin-bottom:6px}
+p{color:var(--soft);max-width:340px}
+.disc{width:min(62vw,260px);aspect-ratio:1;border-radius:50%;margin:28px 0;position:relative;
+  background:repeating-radial-gradient(circle,#1a1a1a 0 2px,#262626 3px 4px);box-shadow:0 12px 40px #0008,inset 0 0 0 2px #333}
+.disc::after{content:"";position:absolute;inset:36%;border-radius:50%;background:var(--accent);box-shadow:inset 0 0 0 6px #0003}
+.disc::before{content:"";position:absolute;inset:48%;border-radius:50%;background:var(--bg);z-index:1}
+.spin{animation:spin 1.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;cursor:pointer;color:#fff;min-height:48px}
+#play{background:var(--accent);font-size:22px;padding:16px 44px;box-shadow:0 6px 24px #ff3d7f66}
+#play:disabled{opacity:.5}
+.row{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap;justify-content:center}
+.row button{background:#ffffff1a;padding:10px 22px;font-size:16px}
+.bar{width:min(80vw,320px);height:6px;background:#ffffff1a;border-radius:3px;margin-top:22px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent)}
+#msg{margin-top:16px;min-height:1.5em}
+#yt{position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<h1 id="title">¿Qué canción es?</h1>
+<p id="sub">Pulsa play, escucha y coloca la carta en tu línea del tiempo.</p>
+<div class="disc" id="disc"></div>
+<button id="play" disabled>Cargando…</button>
+<div class="bar"><i id="prog"></i></div>
+<div class="row hide" id="extra">
+  <button id="more">+10 s</button>
+  <button id="again">↺ Otra vez</button>
+</div>
+<p id="msg"></p>
+<div id="yt"></div>
+
+<script>
+{
+const q = new URLSearchParams(location.search);
+const vid = q.get('v');
+const start = Math.max(0, parseFloat(q.get('s')) || 0);
+let dur = Math.max(3, parseFloat(q.get('d')) || 20);
+const $ = id => document.getElementById(id);
+const play = $('play'), disc = $('disc'), prog = $('prog'), msg = $('msg');
+let player, end = start + dur, timer = null, ready = false;
+
+if (!vid || !/^[\w-]{11}$/.test(vid)) {
+  $('title').textContent = 'Hitster personalizado';
+  $('sub').textContent = 'Escanea el QR de una carta con la cámara del móvil para escuchar su canción.';
+  play.classList.add('hide');
+  document.querySelector('.bar').classList.add('hide');
+} else {
+  const s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = () => { msg.textContent = 'No se ha podido cargar el reproductor. Revisa la conexión.'; };
+  document.head.appendChild(s);
+}
+
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('yt', {
+    width: 200, height: 200, videoId: vid,
+    playerVars: { start: Math.floor(start), playsinline: 1, controls: 0, disablekb: 1, rel: 0, fs: 0, iv_load_policy: 3 },
+    events: {
+      onReady: () => { ready = true; play.disabled = false; play.textContent = '▶  Play'; },
+      onStateChange: e => {
+        const playing = e.data === YT.PlayerState.PLAYING;
+        disc.classList.toggle('spin', playing);
+        if (playing) msg.textContent = '';
+        if (e.data === YT.PlayerState.BUFFERING) msg.textContent = 'Cargando…';
+      },
+      onError: e => {
+        play.disabled = true; play.textContent = '✕';
+        msg.textContent = (e.data === 101 || e.data === 150)
+          ? 'Esta canción no se puede reproducir aquí. ¡Que el DJ la busque a mano!'
+          : 'Algo ha fallado al cargar la canción.';
+      }
+    }
+  });
+};
+
+function tick() {
+  if (!player || !player.getCurrentTime) return;
+  const t = player.getCurrentTime();
+  const pct = Math.min(100, Math.max(0, (t - start) / (end - start) * 100));
+  prog.style.width = pct + '%';
+  if (t >= end) stop();
+}
+function stop() {
+  player.pauseVideo();
+  clearInterval(timer); timer = null;
+  disc.classList.remove('spin');
+  play.textContent = '▶  Play';
+  $('extra').classList.remove('hide');
+}
+function go(from) {
+  if (!ready) return;
+  try {
+    if (from != null) player.seekTo(from, true);
+    player.playVideo();
+  } catch (e) { msg.textContent = 'Toca otra vez para reproducir.'; }
+  play.textContent = '❚❚  Pausa';
+  clearInterval(timer); timer = setInterval(tick, 200);
+}
+
+play.addEventListener('click', () => {
+  if (timer) { stop(); return; }
+  const t = player.getCurrentTime ? player.getCurrentTime() : start;
+  go(t >= end || t < start - 1 ? start : null);
+});
+$('more').addEventListener('click', () => { end += 10; go(null); });
+$('again').addEventListener('click', () => { end = start + dur; go(start); });
+}
+</script>
+</body>
+</html>
