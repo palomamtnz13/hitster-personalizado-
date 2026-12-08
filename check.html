@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comprobación de cartas</title>
+<style>
+body{margin:0;background:#0f0b1a;color:#f5f0ff;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:20px}
+h1{font-size:22px;margin:0 0 6px}
+p{color:#a99cc9;margin:0 0 14px}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;background:#ff3d7f;color:#fff;padding:12px 28px;min-height:48px;cursor:pointer}
+button:disabled{opacity:.5}
+#sum{margin:14px 0;font-weight:700}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.c{border-radius:8px;padding:8px 0;text-align:center;background:#ffffff14;font-variant-numeric:tabular-nums}
+.ok{background:#1f8a4c}.bad{background:#c0392b}.wait{background:#b9770e}.run{outline:2px solid #ff3d7f}
+#bad{margin-top:16px;font-weight:700;color:#ffb3b3}
+#yt{position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<h1>Comprobación de cartas</h1>
+<p>Prueba todos los vídeos sin sonido y sin enseñar títulos. Deja la pantalla encendida hasta que termine (unos minutos).</p>
+<button id="go">Empezar</button>
+<div id="sum"></div>
+<div id="grid"></div>
+<div id="bad"></div>
+<div id="yt"></div>
+<script>
+{
+const CARDS = [[1, "jvWP6JR1saE"], [2, "27uVCWeajRM"], [3, "iCSD5sAYCdA"], [4, "tQXx0jqXf34"], [5, "s3Q80mk7bxE"], [6, "Cwc9HjtGrg8"], [7, "LOZuxwVk7TU"], [8, "dZcb-gBiyXY"], [9, "amLWH8tJFPI"], [10, "CvBfHwUxHIk"], [11, "4eP6Z2HYMBU"], [12, "r2g0pM3PMNQ"], [13, "bESGLojNYSo"], [14, "t_M5BS6-H6s"], [15, "O0bHVivmQIs"], [16, "zdBDmW9LNu8"], [17, "lDK9QqIzhwk"], [18, "eH3giaIzONA"], [19, "UCDoWwn7UU0"], [20, "ctQ4zbiF97Y"], [21, "Dsp_8Lm1eSk"], [22, "74MZdMIIin0"], [23, "LpZK8w1P64o"], [24, "djV11Xbc914"], [25, "EK_LN3XEcnw"], [26, "mKIAM0XiBto"], [27, "QJO3ROT-A4E"], [28, "PIb6AZdTr-A"], [29, "rYEDA3JcQqw"], [30, "7fwUH0oRmkQ"], [31, "C-u5WLJ9Yk4"], [32, "0wKWSWHPHF0"], [33, "K5KAc5CoCuk"], [34, "VHoT4N43jK8"], [35, "NUsoVlDFqZg"], [36, "A5vaIjBQnmk"], [37, "MqnVeBR118I"], [38, "4NRXx6U8ABQ"], [39, "OPf0YbXqDm0"], [40, "2SnD2ZldbKs"], [41, "t_jHrUE5IOk"], [42, "Qr_xKvt4HFM"], [43, "jsMwWGPWHq8"], [44, "yGOYuMjKSJQ"], [45, "H1eAvX-8g08"], [46, "eT42YRLSxiU"], [47, "Fi8V_SMBmiU"], [48, "TiPRNqJnI_k"], [49, "29j07fkzoBg"], [50, "xDR2YZl8PFc"], [51, "ja240-bp8eQ"], [52, "xFrGuyw1V8s"], [53, "--tXkZ5JWNQ"], [54, "hXIFR27hSy4"], [55, "3j3W74oz4GY"], [56, "YXnjy5YlDwk"], [57, "juRFjpB5Ppg"], [58, "Btvxvr64Nkg"], [59, "QN1odfjtMoo"], [60, "MBIWFTXQbi4"], [61, "k2qgadSvNyU"], [62, "eVli-tstM5E"], [63, "IahMNvscma8"], [64, "qN4ooNx77u0"], [65, "awxH9kkROlQ"], [66, "p_sf9DFRgBE"], [67, "dDnaSdkXSuI"], [68, "oUiOCbJz7q0"], [69, "rESjDS0pcbA"], [70, "gg_STM48Ytk"], [71, "eB3Hg9_kZ_I"], [72, "7eR5O0EFif4"], [73, "_c9CLA1xL58"], [74, "DUT5rEU6pqM"], [75, "W-TE_Ys4iwM"], [76, "EbyU5vo2kzQ"], [77, "R05QpS8XK5g"], [78, "ltmO9XQVdSg"], [79, "1w21yWuL4h0"], [80, "C0U1d2ecob4"], [81, "OleVLIc_fA8"], [82, "yKNxeF4KMsY"], [83, "fJ9rUzIMcZQ"], [84, "iM9Nx7RYPqs"], [85, "9yaNPaiO_p4"], [86, "PMvby5rcBfs"], [87, "9bZkp7q19f0"], [88, "22lISUXgSUw"], [89, "J1ii4VrxUxs"], [90, "_PIIJuw-Evs"], [91, "X7hhYxaJCs8"], [92, "qPU8mENUBXk"], [93, "huEslFAw4NI"], [94, "b1kbLwvqugk"], [95, "uSD4vsh1zDA"], [96, "PG8yH_vrU8I"], [97, "TUVcZfQe-Kw"], [98, "hcm55lU9knw"], [99, "Rht7rBHuXW8"], [100, "F7HZxYd_88c"], [101, "lZzvcHxUhJk"], [102, "Nly4IvwKUy4"], [103, "D9BqbKCo18E"], [104, "KUmZp8pR1uc"], [105, "JGwWNGJdvx8"], [106, "L0MK7qz13bU"], [107, "TiebZllW8As"], [108, "bo_efYhYU2A"], [109, "eznXJEjvHbk"], [110, "Taoo3vaCdb0"], [111, "IcrbM1l_BoI"], [112, "JmP89cIGJZM"], [113, "arZZw8NyPq8"], [114, "CCF1_jI8Prk"], [115, "gJLIiF15wjQ"], [116, "mt4wQraZ9vg"], [117, "Zi_XLOBDo_Y"], [118, "Ccie_XLU93M"], [119, "m2ObNDcEfqc"], [120, "WPiEbYSF9kE"], [121, "bYbMPMmDGT4"], [122, "ca48oMV59LU"], [123, "VVRHtUes7go"], [124, "G7KNmW9a75Y"], [125, "9uiMDpWxvtk"], [126, "xWxperEZmO8"], [127, "zLYswKmFBK0"], [128, "H5v3kku4y6Q"], [129, "E9qQaZ-S4eg"], [130, "acEOASYioGY"], [131, "gYyKuLV8A_c"], [132, "FTQbiNvZqaY"], [133, "CocEMWdc7Ck"], [134, "p7bfOZek9t4"], [135, "jwV_3cCNapk"], [136, "pvgjEdnTgXA"], [137, "zQDOIdBZYSY"], [138, "vZP2XLqjFIg"], [139, "pK7egZaT3hs"], [140, "by4I_10HbX4"], [141, "ZbZSe6N_BXs"], [142, "Fv4wJp5OQzU"], [143, "MkRJ4cej9NE"], [144, "RYJb7K5Ys4g"], [145, "4BY3M75Vvgw"], [146, "p47fEXGabaY"], [147, "ZEcqHA7dbwM"], [148, "nZXRV4MezEw"], [149, "RKpChNxfd1Q"], [150, "dvgZkm1xWPE"], [151, "7gF7CHXBYCs"], [152, "iQvom61kCTg"], [153, "XxQU9M6BGLg"], [154, "pWyIpQ8W4ak"], [155, "V9PVRfjEBTI"], [156, "bx1Bh8ZvH84"], [157, "gGdGFtwCNBE"], [158, "gNi_6U5Pm_o"], [159, "SbQ68Bl6phU"], [160, "hTWKbfoikeg"], [161, "sGIm0-dQd8M"], [162, "79fzeNUqQbQ"], [163, "kPa7bsKwL-c"], [164, "tbneQDc2H3I"], [165, "UyYcS6k1kTw"], [166, "wCvIpac1yfA"], [167, "xlNArSsLpYE"], [168, "ViwtNLUqkMY"], [169, "9jK-NcRmVcw"], [170, "bpOSxM0rNPM"], [171, "2LdMMk8V3V8"], [172, "QljN7xQeWaY"], [173, "xNDRrpG1Gc4"], [174, "F5T0X0jEn-8"], [175, "ucSOQrrtVkg"], [176, "qU9mHegkTc4"], [177, "iyl0ocEW7-Q"], [178, "DyDfgMOUjCI"], [179, "7zp1TbLFPp8"], [180, "EXYA84qsYQw"], [181, "4fndeDfaWCg"], [182, "ZmDBbnmKpqQ"], [183, "TiM_TFpT_DE"], [184, "A_g3lMcWVy0"], [185, "dCFuhHJHrWo"], [186, "-UV0QGLmYys"], [187, "HcECcBk-K1w"], [188, "XElFFJp0b2E"], [189, "mE4Mik_vfJA"], [190, "gHBToMaU7uQ"], [191, "oHOvD3C2UJI"], [192, "SKart6weMpY"], [193, "Z7WDxt8Prrw"], [194, "C3lXxoQPqoA"], [195, "9UYVrdoTgc4"], [196, "wnJ6LuUFpMo"], [197, "unfzfe8f9NI"], [198, "BbZi8xGMyuM"], [199, "GLVylBT5b_g"], [200, "zs6aDvOTlMo"]];
+const grid = document.getElementById('grid');
+grid.innerHTML = CARDS.map(c => `<div class="c" id="c${c[0]}">${c[0]}</div>`).join('');
+const res = {};
+let i = 0, player = null, timer = null;
+
+function mark(n, cls) {
+  res[n] = cls;
+  const el = document.getElementById('c' + n);
+  el.className = 'c ' + cls;
+  const ok = Object.values(res).filter(x => x === 'ok').length;
+  const bad = Object.keys(res).filter(k => res[k] !== 'ok');
+  document.getElementById('sum').textContent = `Probadas ${Object.keys(res).length} de ${CARDS.length} · funcionan ${ok}`;
+  document.getElementById('bad').textContent = bad.length ? 'Cartas con problemas: ' + bad.join(', ') : '';
+}
+function next() {
+  clearTimeout(timer);
+  if (player) { try { player.destroy(); } catch (e) {} player = null; }
+  if (i >= CARDS.length) { document.getElementById('sum').textContent += ' · ¡Terminado!'; return; }
+  const [n, v] = CARDS[i++];
+  document.getElementById('c' + n).classList.add('run');
+  const box = document.createElement('div'); box.id = 'p';
+  document.getElementById('yt').replaceChildren(box);
+  let done = false;
+  const finish = cls => { if (done) return; done = true; mark(n, cls); setTimeout(next, 300); };
+  timer = setTimeout(() => finish('wait'), 15000);
+  player = new YT.Player('p', {
+    width: 200, height: 200, videoId: v,
+    playerVars: { mute: 1, playsinline: 1, controls: 0, autoplay: 1 },
+    events: {
+      onReady: e => { e.target.mute(); e.target.playVideo(); },
+      onStateChange: e => { if (e.data === YT.PlayerState.PLAYING) finish('ok'); },
+      onError: () => finish('bad')
+    }
+  });
+}
+document.getElementById('go').addEventListener('click', () => {
+  document.getElementById('go').disabled = true;
+  const s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(s);
+});
+window.onYouTubeIframeAPIReady = next;
+}
+</script>
+</body>
+</html>
